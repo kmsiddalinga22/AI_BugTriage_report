@@ -1,0 +1,125 @@
+{
+  "info": {
+    "name": "Langflow - AI Bug Triage",
+    "description": "Postman collection to trigger the Langflow Bug Triage flow via REST API.\n\nFlow: Chat Input (issue key) → URL Builder → Jira API → Parse Data → Triage Prompt → Groq → Chat Output\n\nUsage: Set the {{issue_key}} variable (e.g. SCRUM-5) and run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:7860",
+      "type": "string",
+      "description": "Langflow server base URL. Change if hosted remotely."
+    },
+    {
+      "key": "flow_id",
+      "value": "3f5caccd-0995-4e88-a3f4-f48badd23f93",
+      "type": "string",
+      "description": "Langflow Bug Triage flow ID (from exported JSON)."
+    },
+    {
+      "key": "issue_key",
+      "value": "SCRUM-5",
+      "type": "string",
+      "description": "Jira issue key to triage. Change per run (e.g. SCRUM-1, SCRUM-7)."
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Run Bug Triage (Chat Mode)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/run/{{flow_id}}?stream=false",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "run", "{{flow_id}}"],
+          "query": [
+            {
+              "key": "stream",
+              "value": "false"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"input_value\": \"{{issue_key}}\",\n  \"input_type\": \"chat\",\n  \"output_type\": \"chat\",\n  \"tweaks\": {\n    \"ChatInput-PMPKt\": {\n      \"input_value\": \"{{issue_key}}\"\n    },\n    \"Prompt Template-9cQlO\": {\n      \"template\": \"https://kmsiddalinga22.atlassian.net/rest/api/3/issue/{issue_id}?fields=summary,description,issuetype,status\\n\"\n    },\n    \"GroqModel-jiYaV\": {\n      \"model_name\": \"llama-3.1-8b-instant\",\n      \"temperature\": 0.1\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Runs the full Bug Triage flow.\n\n- Input: Jira issue key (e.g. SCRUM-5) via {{issue_key}} variable\n- Output: Structured triage with SEVERITY, PRIORITY, IMPACT_AREAS, ROOT_CAUSE_ANALYSIS, JUSTIFICATION\n\nThe response contains the triage result inside:\n  outputs[0].outputs[0].results.message.text"
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Run Bug Triage (Custom Issue Key - Body)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/run/{{flow_id}}?stream=false",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "run", "{{flow_id}}"],
+          "query": [
+            {
+              "key": "stream",
+              "value": "false"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"input_value\": \"SCRUM-3\",\n  \"input_type\": \"chat\",\n  \"output_type\": \"chat\",\n  \"tweaks\": {\n    \"ChatInput-PMPKt\": {\n      \"input_value\": \"SCRUM-3\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Same flow but with a hardcoded issue key directly in the body. Change 'SCRUM-3' to any valid Jira issue key."
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Health Check (Langflow Server)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Checks if the Langflow server is running and healthy before making triage requests."
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Get Flow Details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/flows/{{flow_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "flows", "{{flow_id}}"]
+        },
+        "description": "Fetches the flow metadata and current configuration from Langflow."
+      },
+      "response": []
+    }
+  ]
+}
